@@ -2140,8 +2140,25 @@ treataslocal:
 			break;
 		}
 
-		/* Unlinked Courtesy Tone */
-		res = telem_send_ct(myrpt, mychannel, "linkunkeyct", "LINKUNKEY", 0);
+		/* Link Unkey Courtesy Tone.
+		 * If a per-source courtesy tone is configured for the link that unkeyed
+		 * (a "linkunkeyct_<nodenum>" entry in the node stanza), it is used in
+		 * place of the common "linkunkeyct".  This lets a node give each
+		 * connected node (e.g. another repeater, a digital-mode bridge, an
+		 * EchoLink connection) a distinctive courtesy tone.  With no
+		 * per-source entries configured, behavior is unchanged. */
+		{
+			char persrc_key[MAXNODESTR + 16];
+
+			snprintf(persrc_key, sizeof(persrc_key), "linkunkeyct_%s", mytele->mylink.name);
+			if (!ast_strlen_zero(ast_variable_retrieve(myrpt->cfg, myrpt->name, persrc_key))) {
+				ast_debug(1, "Using per-source courtesy tone %s for link %s on node %s\n",
+					persrc_key, mytele->mylink.name, myrpt->name);
+				res = telem_send_ct(myrpt, mychannel, persrc_key, "LINKUNKEY", 0);
+			} else {
+				res = telem_send_ct(myrpt, mychannel, "linkunkeyct", "LINKUNKEY", 0);
+			}
+		}
 		imdone = 1;
 		break;
 
